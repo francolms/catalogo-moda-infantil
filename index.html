@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 /* ===== PEÇAS VENDIDAS =====
-   Escreva o número da peça entre os colchetes, separado por vírgula.
-   Exemplo: const VENDIDAS = [4, 10];
-   1 Xadrez Barra Bordada | 2 Lacinho Preto | 3 Branco | 4 Casual | 5 Pintura | 6 Ursinho
-   7 Laço | 8 Xadrez | 9 São João Luxo | 10 Simples São João | 11 Jolie Jolie | 12 Folha
-   13 Pérola | 14 Renda e Pérola | 15 Casaquinho Frio | 16 Jaqueta Zara Girls */
+   As vendas são marcadas na planilha abaixo, e o site lê as marcações sozinho.
+   A lista VENDIDAS só é usada se a planilha estiver fora do ar. */
+const PLANILHA = '1bWBJwegzkRtByaTtNIeipLEA9lB1lRf6KzVoEtdGZOo';
 const VENDIDAS = [15, 16];
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Playfair+Display:wght@700&display=swap">
@@ -54,7 +52,7 @@ article{display:flex;flex-direction:column;background:#fff;border:1px solid #f3d
 .tam{align-self:start;background:var(--rosa);border-radius:99px;padding:2px 12px;font-size:15px;font-weight:800}
 .pe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:8px}.pe b{font-size:25px;color:var(--forte);white-space:nowrap}
 .pe .bt{padding-inline:18px}.selo{display:none;position:absolute;inset:auto 0 0;padding:10px;background:var(--vinho);color:#fff;text-align:center;font-weight:800;font-size:20px}
-.vendida .selo{display:block}.vendida .foto img{opacity:.45}.vendida .pe b{color:#7b6169;text-decoration:line-through}.vendida .fim{font-weight:800;min-height:48px;display:flex;align-items:center}
+.vendida .selo{display:block}.vendida .foto img{opacity:.45}.vendida .pe b{color:#7b6169;text-decoration:line-through}.fim{display:none}.vendida .fim{font-weight:800;min-height:48px;display:flex;align-items:center}.vendida .pe .bt{display:none}
 </style>
 <main class="in" id="pecas"></main>
 <style>
@@ -97,7 +95,7 @@ main.innerHTML=SECOES.map(([t,c,ps])=>`<section class="${c}"><h2>${t}</h2><div c
  const v=VENDIDAS.includes(n),msg=encodeURIComponent(`Olá! Tenho interesse no item ${nome}, tamanho ${tam}.`);
  return `<article id="peca-${n}" data-t="${ts}" class="${v?'vendida':''}"><div class="foto"><img loading="lazy" src="${foto(arq+'_frente')}" alt="${nome}, frente"><div class="selo">Vendida</div></div>
  ${vs.length>1?`<div class="vistas">${vs.map(([k,l],i)=>`<button aria-pressed="${!i}" data-v="${arq}_${k}" data-a="${nome}, ${l.toLowerCase()}">${l}</button>`).join('')}</div>`:''}
- <div class="txt"><h3>${nome}</h3><span class="tam">${tam}</span><p>${desc}</p><div class="pe"><b>R$ ${preco}</b>${v?'<span class="fim">Peça vendida</span>':`<a class="bt" href="https://wa.me/5585988894832?text=${msg}" target="_blank" rel="noopener">Quero esta peça</a>`}</div></div></article>`}).join('')}</div></section>`).join('');
+ <div class="txt"><h3>${nome}</h3><span class="tam">${tam}</span><p>${desc}</p><div class="pe"><b>R$ ${preco}</b><span class="fim">Peça vendida</span><a class="bt" href="https://wa.me/5585988894832?text=${msg}" target="_blank" rel="noopener">Quero esta peça</a></div></div></article>`}).join('')}</div></section>`).join('');
 document.querySelectorAll('header img').forEach(i=>i.src=foto(i.dataset.f));
 main.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const a=b.closest('article'),i=a.querySelector('img');i.src=foto(b.dataset.v);i.alt=b.dataset.a;a.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const nav=document.getElementById('filtros');
@@ -106,6 +104,16 @@ nav.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  main.querySelectorAll('article').forEach(a=>a.hidden=k!=='0'&&!a.dataset.t.split(',').includes(k));
  main.querySelectorAll('section').forEach(s=>s.hidden=!s.querySelector('article:not([hidden])'));main.scrollIntoView()});
 document.getElementById('copiar').addEventListener('click',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('chave').textContent);b.textContent='Chave copiada'}catch{getSelection().selectAllChildren(document.getElementById('chave'));b.textContent='Chave selecionada: copie'}setTimeout(()=>b.textContent='Copiar chave Pix',2500)});
+// lê as marcações da planilha ao abrir, a cada 30 segundos e quando a pessoa volta à página
+const lerVendas=async()=>{try{
+ const r=await fetch(`https://docs.google.com/spreadsheets/d/${PLANILHA}/gviz/tq?tqx=out:csv&gid=0&headers=0&range=A3:B18&_=${Date.now()}`,{cache:'no-store',credentials:'omit'});
+ if(!r.ok)return;
+ const linhas=(await r.text()).trim().split('\n').map(l=>l.replace(/["\r]/g,'').split(','));
+ if(linhas.length!==16||linhas.some(l=>!document.getElementById('peca-'+l[1])))return;
+ linhas.forEach(([v,n])=>document.getElementById('peca-'+n).classList.toggle('vendida',/^(TRUE|VERDADEIRO)$/i.test(v)));
+}catch{}};
+lerVendas();setInterval(()=>document.hidden||lerVendas(),30000);
+document.addEventListener('visibilitychange',()=>document.hidden||lerVendas());
 }
 </script>
 </body></html>
